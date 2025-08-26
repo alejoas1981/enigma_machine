@@ -43,3 +43,7 @@ const result = EnigmaAPI.run({key: 'mySecretKey', text: 'HELLO', mode: 'encrypt'
 * Non-Latin characters remain unchanged.
 * Empty key triggers error.
 * Long texts and keys are handled without issues.
+
+## Life example
+* https://enigma-machine.onrender.com
+
