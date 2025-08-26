@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enigma Machine</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .fade-in {
+            animation: fadeIn 0.3s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
+<div class="max-w-2xl mx-auto p-6">
+    <div class="text-center mb-8">
+        <h1 class="text-4xl font-bold text-slate-100 mb-2">Enigma Machine</h1>
+        <p class="text-slate-400">Historical encryption device simulation</p>
+        <p class="text-xs text-slate-500 mt-2">Educational use only - not for real cryptographic security</p>
+    </div>
+    <div class="bg-slate-800/50 backdrop-blur rounded-xl border border-slate-700 p-6 shadow-2xl">
+        <!-- Key Input -->
+        <div class="mb-6">
+            <label class="block text-sm font-medium text-slate-300 mb-2">Encryption Key</label>
+            <input type="text" id="keyInput" placeholder="Enter your encryption key (e.g., rTVUstr1$tsYY)"
+                   class="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-slate-100 placeholder-slate-500 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors">
+            <p class="text-xs text-slate-400 mt-1">Key can contain any characters. Used to initialize rotor positions.</p>
+        </div>
+        <!-- Text Input -->
+        <div class="mb-6">
+            <label class="block text-sm font-medium text-slate-300 mb-2">Message</label>
+            <textarea id="textInput" rows="4" disabled placeholder="Enter a key first"
+                      class="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-slate-100 placeholder-slate-500 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors disabled:opacity-50"></textarea>
+        </div>
+        <!-- Action Buttons -->
+        <div class="flex gap-3 mb-6">
+            <button id="encryptBtn" disabled
+                    class="px-6 py-3 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-700 text-white font-medium rounded-lg transition-colors disabled:cursor-not-allowed">Encrypt</button>
+            <button id="decryptBtn" disabled
+                    class="px-6 py-3 bg-green-600 hover:bg-green-700 disabled:bg-slate-700 text-white font-medium rounded-lg transition-colors disabled:cursor-not-allowed">Decrypt</button>
+            <button id="testBtn"
+                    class="px-6 py-3 bg-purple-600 hover:bg-purple-700 text-white font-medium rounded-lg transition-colors">Test</button>
+        </div>
+        <!-- Result Display -->
+        <div class="min-h-[100px]">
+            <label class="block text-sm font-medium text-slate-300 mb-2">Result</label>
+            <div id="resultDisplay" class="w-full p-4 bg-slate-900 border border-slate-700 rounded-lg min-h-[86px]">
+                <div class="text-slate-500 italic">Results will appear here...</div>
+            </div>
+        </div>
+        <!-- Technical Information -->
+        <div class="mt-6 bg-slate-800/50 backdrop-blur rounded-lg border border-slate-700 p-4">
+            <h3 class="text-sm font-medium text-slate-300 mb-2">Technical Details</h3>
+            <ul class="text-xs text-slate-400 space-y-1">
+                <li>Uses historical rotor wirings (I, II, III) and Reflector B</li>
+                <li>Latin letters A-Z are encrypted, other characters pass through</li>
+                <li>Key initializes rotor positions: positions[rotor] = sum(key char codes at 1,4,7...) mod 26</li>
+                <li>Rotors step after each letter with cascade stepping</li>
+                <li>Encryption and decryption use the same process</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Rotor class
+    class Rotor {
+        constructor(wiring, notch) {
+            this.wiring = wiring;
+            this.position = 0;
+            this.notch = notch;
+            this.reverseWiring = this.createReverseWiring(wiring);
+        }
+        createReverseWiring(wiring) {
+            const reverse = Array(26);
+            for (let i = 0; i < 26; i++) {
+                const outputChar = wiring[i];
+                const outputIndex = outputChar.charCodeAt(0) - 65;
+                reverse[outputIndex] = String.fromCharCode(i + 65);
+            }
+            return reverse.join('');
+        }
+        setPosition(pos) { this.position = pos % 26; }
+        step() { this.position = (this.position + 1) % 26; }
+        isAtNotch() { return this.position === this.notch; }
+        encodeForward(input) {
+            const shifted = (input + this.position) % 26;
+            const encoded = this.wiring.charCodeAt(shifted) - 65;
+            return (encoded - this.position + 26) % 26;
+        }
+        encodeBackward(input) {
+            const shifted = (input + this.position) % 26;
+            const encoded = this.reverseWiring.charCodeAt(shifted) - 65;
+            return (encoded - this.position + 26) % 26;
+        }
+    }
+    // Reflector class
+    class Reflector {
+        constructor(wiring) { this.wiring = wiring; }
+        reflect(input) { return this.wiring.charCodeAt(input) - 65; }
+    }
+    // Enigma Machine
+    class EnigmaMachine {
+        constructor() {
+            this.rotors = [
+                new Rotor("EKMFLGDQVZNTOWYHXUSPAIBRCJ", 16),
+                new Rotor("AJDKSIRUXBLHWTMCQGZNPYFVOE", 4),
+                new Rotor("BDFHJLCPRTXVZNYEIWGAKMUSQO", 21)
+            ];
+            this.reflector = new Reflector("YRUHQSLDPXNGOKMIEBFZCWVJAT");
+            this.key = '';
+            this.initialPositions = [0, 0, 0];
+        }
+        setKey(key) {
+            if (!key || key.trim() === '') throw new Error("Key cannot be empty");
+            this.key = key;
+            this.initialPositions = this.keyToPositions(key);
+            this.resetRotors();
+        }
+        keyToPositions(key) {
+            const positions = [0, 0, 0];
+            for (let i = 0; i < key.length; i++) {
+                const rotorIndex = i % 3;
+                positions[rotorIndex] = (positions[rotorIndex] + key.charCodeAt(i)) % 26;
+            }
+            return positions;
+        }
+        resetRotors() {
+            this.rotors.forEach((rotor, i) => rotor.setPosition(this.initialPositions[i]));
+        }
+        encrypt(text) {
+            if (!this.key) throw new Error("Key must be set before encryption");
+            this.resetRotors();
+            return this.processText(text);
+        }
+        decrypt(text) {
+            if (!this.key) throw new Error("Key must be set before decryption");
+            this.resetRotors();
+            return this.processText(text);
+        }
+        processText(text) {
+            let result = '';
+            for (const char of text) {
+                if (this.isLatinLetter(char)) {
+                    // Step rotors before processing (right to left with cascade)
+                    this.stepRotors();
+                    // convert to uppercase adn process
+                    const upperChar = char.toUpperCase();
+                    result += this.processChar(upperChar);
+                } else {
+                    result += char.toUpperCase();
+                }
+            }
+            return result;
+        }
+        isLatinLetter(char) {
+            const code = char.charCodeAt(0);
+            return (code >= 65 && code <= 90) || (code >= 97 && code <= 122);
+        }
+        stepRotors() {
+            const rightStep = true;
+            const middleStep = this.rotors[2].isAtNotch();
+            const leftStep = this.rotors[1].isAtNotch();
+            if (leftStep) this.rotors[0].step();
+            if (middleStep) this.rotors[1].step();
+            if (rightStep) this.rotors[2].step();
+        }
+        processChar(char) {
+            let signal = char.charCodeAt(0) - 65;
+            for (let i = 2; i >= 0; i--) signal = this.rotors[i].encodeForward(signal);
+            signal = this.reflector.reflect(signal);
+            for (let i = 0; i < 3; i++) signal = this.rotors[i].encodeBackward(signal);
+            return String.fromCharCode(signal + 65);
+        }
+        run({key, text, mode}) {
+            if (!key || !text || !mode) throw new Error("Invalid parameters: key, text, and mode required");
+            if (mode !== "encrypt" && mode !== "decrypt") throw new Error("Mode must be 'encrypt' or 'decrypt'");
+            this.setKey(key);
+            return mode === "encrypt" ? this.encrypt(text) : this.decrypt(text);
+        }
+    }
+
+    // Global API
+    const enigma = new EnigmaMachine();
+    const EnigmaAPI = {
+        setKey: (key) => enigma.setKey(key),
+        encrypt: (text) => enigma.encrypt(text),
+        decrypt: (text) => enigma.decrypt(text),
+        run: (options) => enigma.run(options)
+    };
+    window.EnigmaAPI = EnigmaAPI;
+
+    // UI Management
+    const keyInput = document.getElementById('keyInput'),
+        textInput = document.getElementById('textInput'),
+        encryptBtn = document.getElementById('encryptBtn'),
+        decryptBtn = document.getElementById('decryptBtn'),
+        testBtn = document.getElementById('testBtn'),
+        resultDisplay = document.getElementById('resultDisplay');
+
+    function updateUI() {
+        const hasKey = keyInput.value.trim() !== '';
+        textInput.disabled = !hasKey;
+        encryptBtn.disabled = !hasKey;
+        decryptBtn.disabled = !hasKey;
+        if (hasKey) textInput.placeholder = "Enter text to encrypt or decrypt...";
+        else textInput.placeholder = "Enter a key first";
+        textInput.value = "";
+        showResult("", false);
+    }
+
+    function showResult(content, isError = false) {
+        if (!content) {
+            resultDisplay.innerHTML = '<div class="text-slate-500 italic">Results will appear here...</div>';
+            return;
+        }
+        const className = isError ? 'text-red-400 font-medium' : 'text-slate-100 font-mono whitespace-pre-wrap';
+        const prefix = isError ? 'Error: ' : '';
+        resultDisplay.innerHTML = `<div class="${className} fade-in">${prefix}${content}</div>`;
+    }
+
+    function handleEncrypt() {
+        try {
+            EnigmaAPI.setKey(keyInput.value);
+            const encrypted = EnigmaAPI.encrypt(textInput.value);
+            showResult(encrypted);
+        } catch (err) {
+            showResult(err.message, true);
+        }
+    }
+
+    function handleDecrypt() {
+        try {
+            EnigmaAPI.setKey(keyInput.value);
+            const decrypted = EnigmaAPI.decrypt(textInput.value);
+            showResult(decrypted);
+        } catch (err) {
+            showResult(err.message, true);
+        }
+    }
+
+    function runTests() {
+        try {
+            console.log('Running Enigma tests...');
+
+            const testKey = 'rTVUstr1$tsYY';
+            const testText = 'my name is';
+
+            EnigmaAPI.setKey(testKey);
+            const encrypted = EnigmaAPI.encrypt(testText);
+            console.log(`Encrypted: "${testText}" -> "${encrypted}"`);
+
+            EnigmaAPI.setKey(testKey);
+            const decrypted = EnigmaAPI.decrypt(encrypted);
+            console.log(`Decrypted: "${encrypted}" -> "${decrypted}"`);
+
+            const expected = testText.toUpperCase();
+            const passed = decrypted === expected;
+            console.log(`Test 1: ${passed ? 'PASS' : 'FAIL'}`);
+
+            const mixedText = 'Hello, Мир! 123';
+            EnigmaAPI.setKey(testKey);
+            const encrypted2 = EnigmaAPI.encrypt(mixedText);
+            EnigmaAPI.setKey(testKey);
+            const decrypted2 = EnigmaAPI.decrypt(encrypted2);
+            console.log("test..encrypted2.... 1", encrypted2)
+            console.log("test..decrypted2.... 2", decrypted2)
+            const expected2 = 'HELLO, МИР! 123';
+            const passed2 = decrypted2 === expected2;
+            console.log(`Test 2: ${passed2 ? 'PASS' : 'FAIL'}`);
+            console.log(`Mixed text: "${mixedText}" -> "${encrypted2}" -> "${decrypted2}"`);
+
+            const result3 = EnigmaAPI.run({key: testKey, text: testText, mode: 'encrypt'});
+            const result4 = EnigmaAPI.run({key: testKey, text: result3, mode: 'decrypt'});
+            const passed3 = result4 === expected;
+            console.log(`Test 3 (API run method): ${passed3 ? 'PASS' : 'FAIL'}`);
+
+            const allPassed = passed && passed2 && passed3;
+            showResult(`Tests completed. Check console for details.\nTest 1 (Basic cycle): ${passed ? 'PASS' : 'FAIL'}\nTest 2 (Mixed chars): ${passed2 ? 'PASS' : 'FAIL'}\nTest 3 (API run): ${passed3 ? 'PASS' : 'FAIL'}\n\nOverall: ${allPassed ? 'ALL TESTS PASSED' : 'SOME TESTS FAILED'}`);
+        } catch (err) {
+            console.error('Test failed:', err);
+            showResult(`Test failed: ${err.message}`, true);
+        }
+    }
+
+    // Event listeners
+    keyInput.addEventListener('input', updateUI);
+    encryptBtn.addEventListener('click', handleEncrypt);
+    decryptBtn.addEventListener('click', handleDecrypt);
+    testBtn.addEventListener('click', runTests);
+
+    // Initial UI update
+    updateUI();
+
+    // Log API readiness
+    console.log('Enigma Machine loaded. Try:');
+    console.log('EnigmaAPI.setKey("rTVUstr1$tsYY")');
+    console.log('EnigmaAPI.encrypt("my name is")');
+</script>
+</body>
+</html>
