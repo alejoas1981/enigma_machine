@@ -1,0 +1,10 @@
+name: Feature request
+description: Suggest an educational or usability improvement
+title: "[Feature]: "
+body:
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed improvement and rationale
+    validations:
+      required: true
