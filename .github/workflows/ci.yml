@@ -1,0 +1,23 @@
+name: Repository CI
+on:
+  push:
+    branches: [main, 'docs/**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/enigma.test.cjs
+      - name: Validate publication files
+        run: |
+          python3 -c "import xml.etree.ElementTree as ET; ET.parse('sitemap.xml')"
+          test -s robots.txt
+          grep -q 'https://enigma-machine.onrender.com/' index.html

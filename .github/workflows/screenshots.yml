@@ -1,0 +1,31 @@
+name: Product screenshots
+on:
+  workflow_dispatch:
+  push:
+    branches: ['docs/production-repository']
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Chromium
+        run: npx --yes playwright@1.65.1 install --with-deps chromium
+      - name: Capture actual application
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/enigma-preview.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8765/ > /dev/null && break; sleep 1; done
+          mkdir -p screenshots
+          npx --yes playwright@1.65.1 screenshot --browser chromium --viewport-size "1440,1000" --wait-for-selector h1 --wait-for-timeout 2000 http://127.0.0.1:8765/ screenshots/desktop.png
+          npx --yes playwright@1.65.1 screenshot --browser chromium --viewport-size "390,844" --full-page --wait-for-selector h1 --wait-for-timeout 2000 http://127.0.0.1:8765/ screenshots/mobile.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: enigma-screenshots
+          path: screenshots/
+          if-no-files-found: error

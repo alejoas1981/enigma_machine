@@ -3,7 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Enigma Machine</title>
+    <title>Enigma Machine | Historical Rotor Cipher Simulator</title>
+    <meta name="description" content="Step into cryptography history. Explore an interactive Enigma-inspired rotor cipher, encrypt and decrypt educational messages, and challenge friends with historical cipher puzzles.">
+    <link rel="canonical" href="https://enigma-machine.onrender.com/">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Enigma Machine | Step into the history of cryptography">
+    <meta property="og:description" content="Explore a historical rotor cipher in your browser and share educational cipher puzzles with friends.">
+    <meta property="og:url" content="https://enigma-machine.onrender.com/">
+    <meta name="twitter:card" content="summary">
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         body {
@@ -60,9 +67,9 @@
             <h3 class="text-sm font-medium text-slate-300 mb-2">Technical Details</h3>
             <ul class="text-xs text-slate-400 space-y-1">
                 <li>Uses historical rotor wirings (I, II, III) and Reflector B</li>
-                <li>Latin letters A-Z are encrypted, other characters pass through</li>
+                <li>ASCII letters A-Z are encrypted; other characters are not ciphered and may be uppercased</li>
                 <li>Key initializes rotor positions: positions[rotor] = sum(key char codes at 1,4,7...) mod 26</li>
-                <li>Rotors step after each letter with cascade stepping</li>
+                <li>Rotors step before each ASCII letter using simplified cascade stepping</li>
                 <li>Encryption and decryption use the same process</li>
             </ul>
         </div>
@@ -223,7 +230,10 @@
         }
         const className = isError ? 'text-red-400 font-medium' : 'text-slate-100 font-mono whitespace-pre-wrap';
         const prefix = isError ? 'Error: ' : '';
-        resultDisplay.innerHTML = `<div class="${className} fade-in">${prefix}${content}</div>`;
+        const result = document.createElement('div');
+        result.className = `${className} fade-in`;
+        result.textContent = prefix + content;
+        resultDisplay.replaceChildren(result);
     }
 
     function handleEncrypt() {
