@@ -24,7 +24,7 @@ jobs:
           mkdir -p screenshots
           npx --yes playwright@1.65.1 screenshot --browser chromium --viewport-size "1440,1000" --wait-for-selector h1 --wait-for-timeout 2000 http://127.0.0.1:8765/ screenshots/desktop.png
           npx --yes playwright@1.65.1 screenshot --browser chromium --viewport-size "390,844" --full-page --wait-for-selector h1 --wait-for-timeout 2000 http://127.0.0.1:8765/ screenshots/mobile.png
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: enigma-screenshots
           path: screenshots/
