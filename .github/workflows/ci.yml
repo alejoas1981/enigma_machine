@@ -1,7 +1,7 @@
 name: Repository CI
 on:
   push:
-    branches: [main, 'docs/**']
+    branches: [main, 'docs/**', 'test/**']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -21,3 +21,23 @@ jobs:
           python3 -c "import xml.etree.ElementTree as ET; ET.parse('sitemap.xml')"
           test -s robots.txt
           grep -q 'https://enigma-machine.onrender.com/' index.html
+  browser-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: warn
+          retention-days: 14

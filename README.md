@@ -105,7 +105,15 @@ Click **Test** in the application for the built-in checks. For automated regress
 node --test tests/enigma.test.cjs
 ```
 
-GitHub Actions runs the same tests. See [deployment and verification](docs/DEPLOYMENT.md).
+For cross-browser end-to-end testing (Chromium, Firefox, WebKit and mobile Chromium):
+
+```bash
+npm install
+npx playwright install
+npm run test:e2e
+```
+
+GitHub Actions runs both test suites and publishes Playwright reports. See [testing documentation](docs/TESTING.md) and [deployment and verification](docs/DEPLOYMENT.md).
 
 ## Project structure
 

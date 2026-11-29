@@ -1,0 +1,13 @@
+{
+  "name": "enigma-machine-tests",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/enigma.test.cjs",
+    "test:e2e": "playwright test",
+    "test:e2e:headed": "playwright test --headed",
+    "test:e2e:report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1"
+  }
+}
