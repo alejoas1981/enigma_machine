@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add cross-browser and mobile Playwright end-to-end tests, CI reporting and test documentation.
 - Expand English-language documentation, historical references and public project presentation.
 - Add the live Render link, search and social metadata, sitemap and robots.txt.
 - Add automated regression tests, screenshot capture and issue templates.

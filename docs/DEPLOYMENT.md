@@ -4,7 +4,7 @@ The repository homepage is https://enigma-machine.onrender.com/. The maintainer 
 
 This is a static HTML application. Serve the repository root over HTTPS with index.html as its entry point. There is no application server or package install step. The current Tailwind CDN script requires external network access; for stronger production reproducibility, consider compiling and self-hosting CSS in a separate reviewed change.
 
-Before publishing a new revision, run the regression tests, manually review the built-in Test control, verify the live page and its metadata, and check desktop/mobile layouts. The screenshot workflow captures the actual repository application in Chromium, not an illustration or proof of the live deployment. Its artifact is available from the workflow run.
+Before publishing a new revision, run the regression and [Playwright browser tests](TESTING.md), manually review the built-in Test control, verify the live page and its metadata, and check desktop/mobile layouts. The screenshot workflow captures the actual repository application in Chromium, not an illustration or proof of the live deployment. Its artifact is available from the workflow run.
 
 The canonical URL, robots.txt and sitemap.xml target the existing Render homepage. They take effect on the live service only after the updated source is deployed.
 
